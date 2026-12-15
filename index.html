@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 引入 html2canvas 用于一键生成可长按保存的结果海报图片 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- 引入 QRCode.js 自动生成真实可扫描的网页二维码 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     /* ==========================================================================
@@ -476,12 +478,8 @@
             <p class="text-xs font-bold text-white">《测测你的 AI 协作指数》</p>
             <p class="text-[11px] text-slate-400 mt-0.5">长按识别二维码 · 参与测试并阅读深度报道</p>
           </div>
-          <!-- 内置矢量 QR 码占位图 -->
-          <div class="w-12 h-12 bg-white p-1 rounded-md flex-shrink-0">
-            <svg viewBox="0 0 36 36" class="w-full h-full fill-slate-900">
-              <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm10-22h2v4h-2V6zm4 2h2v6h-2V8zm-4 6h4v2h-4v-2zm-12 2h6v2H4v-2zm8 0h4v4h-4v-4zm6 2h6v2h-6v-2zm8 0h6v4h-6v-4zM14 22h2v6h-2v-6zm4 2h4v2h-4v-2zm6 0h4v6h-4v-6zm-8 6h6v4h-6v-4zm12 2h6v2h-6v-2z"/>
-            </svg>
-          </div>
+          <!-- 真实动态生成的 QR 码容器 -->
+          <div id="qrcode-box" class="w-12 h-12 bg-white p-1 rounded-md flex-shrink-0 flex items-center justify-center overflow-hidden"></div>
         </div>
       </div>
 
@@ -950,6 +948,23 @@
       createParticles();
       animate();
     })();
+
+    /**
+     * 13. 自动生成真实可扫描的专属网址二维码
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      const qrContainer = document.getElementById('qrcode-box');
+      if (qrContainer && typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: "https://jinboscoc93-hash.github.io/ai-quiz/",
+          width: 44,
+          height: 44,
+          colorDark: "#070B14",
+          colorLight: "#FFFFFF",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    });
   </script>
 </body>
 </html>
