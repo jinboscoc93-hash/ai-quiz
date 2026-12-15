@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>测测你的 AI 协作指数 | 互动新闻 X 层</title>
+  <!-- 引入 Tailwind CSS 快速构建响应式布局 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 html2canvas 用于一键生成可长按保存的结果海报图片 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    /* ==========================================================================
+       1. 核心设计变量与科技感全局样式
+       ========================================================================== */
+    :root {
+      --bg-primary: #070B14;
+      --card-surface: rgba(14, 23, 42, 0.78);
+      --accent-cyan: #00F0FF;
+      --accent-purple: #8A2BE2;
+      --accent-green: #00FF9D;
+      --text-main: #FFFFFF;
+      --text-sub: #CBD5E1;
+      --text-muted: #64748B;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-tech {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* 赛博网格背景与径向光晕 */
+    .cyber-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(0, 240, 255, 0.12) 0%, transparent 50%),
+        radial-gradient(circle at 85% 80%, rgba(138, 43, 226, 0.14) 0%, transparent 50%),
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      pointer-events: none;
+    }
+
+    /* 漂浮粒子画布 */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* 移动端居中使用容器 */
+    .app-container {
+      position: relative;
+      z-index: 10;
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* 毛玻璃科技卡片 */
+    .glass-card {
+      background: var(--card-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 18px rgba(0, 240, 255, 0.05);
+      border-radius: 18px;
+    }
+
+    /* 霓虹标题发光 */
+    .neon-text-cyan {
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.55);
+    }
+    .neon-text-green {
+      text-shadow: 0 0 16px rgba(0, 255, 157, 0.6);
+    }
+
+    /* 科幻主按钮 */
+    .btn-cyber {
+      position: relative;
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(138, 43, 226, 0.35));
+      border: 1px solid var(--accent-cyan);
+      color: #FFFFFF;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.3), inset 0 0 12px rgba(0, 240, 255, 0.25);
+      transition: all 0.22s ease;
+      overflow: hidden;
+    }
+    .btn-cyber:active {
+      transform: scale(0.97);
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.6);
+    }
+    .btn-cyber::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -60%;
+      width: 40%;
+      height: 200%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      transform: rotate(25deg);
+      animation: btnShine 3.2s infinite;
+    }
+
+    @keyframes btnShine {
+      0% { left: -60%; }
+      40%, 100% { left: 140%; }
+    }
+
+    /* 选项卡片交互 */
+    .option-item {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 14px 16px;
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .option-item:hover {
+      border-color: rgba(0, 240, 255, 0.5);
+    }
+    .option-item.selected {
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.18), rgba(138, 43, 226, 0.18));
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35);
+      transform: scale(0.985);
+    }
+    .option-badge {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      background: rgba(0, 240, 255, 0.08);
+      color: var(--accent-cyan);
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .option-item.selected .option-badge {
+      background: var(--accent-cyan);
+      color: #070B14;
+    }
+
+    /* 大脑晶片呼吸脉冲动画 */
+    @keyframes pulseCore {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.5)); }
+      50% { transform: scale(1.05); filter: drop-shadow(0 0 22px rgba(138, 43, 226, 0.8)); }
+    }
+    .brain-svg {
+      animation: pulseCore 3s ease-in-out infinite;
+    }
+
+    /* 扫描线动画（用于 Loading 页面） */
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.2; }
+      50% { opacity: 1; }
+      100% { top: 100%; opacity: 0.2; }
+    }
+    .scanner-bar {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-green), transparent);
+      box-shadow: 0 0 15px var(--accent-cyan);
+      animation: scanLine 1.4s linear infinite;
+    }
+
+    /* 视图切换淡入动画 */
+    .view-section {
+      display: none;
+      animation: fadeSlideUp 0.38s ease forwards;
+    }
+    .view-section.active {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 输入框允许选中文字 */
+    input {
+      user-select: text;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景层 -->
+  <div class="cyber-bg"></div>
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- 主应用容器 -->
+  <div class="app-container">
+
+    <!-- ========================================================================
+         视图 1：首頁（Landing Page）
+         ======================================================================== -->
+    <section id="view-landing" class="view-section active justify-between py-4">
+      <!-- 顶部新闻专题标识 -->
+      <header class="flex items-center justify-between text-xs tracking-widest text-slate-400">
+        <span class="font-tech text-cyan-400">INTERACTIVE NEWS // X-LAYER</span>
+        <span class="px-2 py-0.5 rounded border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 font-tech">100 PTS</span>
+      </header>
+
+      <!-- 中央主视觉与标题 -->
+      <main class="flex flex-col items-center text-center my-auto py-6">
+        <!-- SVG 霓虹脑波与芯片图形 -->
+        <div class="relative w-40 h-40 mb-6 flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full border border-cyan-400/20 animate-ping" style="animation-duration: 3.5s;"></div>
+          <div class="absolute inset-3 rounded-full border border-purple-500/30"></div>
+          <svg class="brain-svg w-32 h-32" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cyberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00F0FF" />
+                <stop offset="50%" stop-color="#00FF9D" />
+                <stop offset="100%" stop-color="#9D4EDD" />
+              </linearGradient>
+            </defs>
+            <!-- 芯片外框 -->
+            <rect x="38" y="38" width="44" height="44" rx="10" stroke="url(#cyberGrad)" stroke-width="2.5" fill="rgba(0,240,255,0.08)" />
+            <rect x="47" y="47" width="26" height="26" rx="5" stroke="#00F0FF" stroke-width="1.5" stroke-dasharray="3 2" />
+            <circle cx="60" cy="60" r="5" fill="#00FF9D" />
+            <!-- 神经电路引脚 -->
+            <path d="M60 16V38M46 22V38M74 22V38" stroke="url(#cyberGrad)" stroke-width="2" stroke-linecap="round" />
+            <path d="M60 82V104M46 82V98M74 82V98" stroke="url(#cyberGrad)" stroke-width="2" stroke-linecap="round" />
+            <path d="M16 60H38M22 46H38M22 74H38" stroke="url(#cyberGrad)" stroke-width="2" stroke-linecap="round" />
+            <path d="M82 60H104M82 46H98M82 74H98" stroke="url(#cyberGrad)" stroke-width="2" stroke-linecap="round" />
+            <!-- 节点光点 -->
+            <circle cx="60" cy="14" r="3" fill="#00F0FF" />
+            <circle cx="60" cy="106" r="3" fill="#9D4EDD" />
+            <circle cx="14" cy="60" r="3" fill="#00FF9D" />
+            <circle cx="106" cy="60" r="3" fill="#00F0FF" />
+          </svg>
+        </div>
+
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-xs text-cyan-300 mb-4">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>图文新闻 + 数据新闻 · 互动延伸测试</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl font-black tracking-wider text-white neon-text-cyan mb-3 leading-tight">
+          测测你的<br/>
+          <span class="bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-emerald-300 to-purple-400">
+            AI 协作指数
+          </span>
+        </h1>
+
+        <p class="text-slate-300 text-sm sm:text-base tracking-wide mb-6">
+          5 道真实场景题 · 30 秒测完<br/>
+          <span class="text-xs text-slate-400 mt-1 inline-block">生成专属标签：纯手工派 / AI 工具人 / 投机型选手</span>
+        </p>
+
+        <!-- 昵称输入区 -->
+        <div class="w-full max-w-xs mb-5">
+          <input
+            type="text"
+            id="nickname-input"
+            maxlength="12"
+            placeholder="输入你的昵称（选填，用于生成海报）"
+            class="w-full px-4 py-3 rounded-xl bg-slate-900/80 border border-cyan-500/35 text-center text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 transition"
+          />
+        </div>
+
+        <!-- 启动测试按钮 -->
+        <button
+          onclick="startQuiz()"
+          class="btn-cyber w-full max-w-xs py-4 rounded-xl font-bold text-lg tracking-widest flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>启动测试</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </main>
+
+      <!-- 底部数据统计装饰 -->
+      <footer class="text-center text-xs text-slate-500 font-tech">
+        <p>NEURAL COLLABORATION METER // V1.0</p>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         视图 2：答題頁（Quiz Page）
+         ======================================================================== -->
+    <section id="view-quiz" class="view-section justify-between py-2">
+      <!-- 顶部进度栏 -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <button
+            id="btn-prev"
+            onclick="prevQuestion()"
+            class="text-xs text-slate-400 hover:text-cyan-300 flex items-center gap-1 py-1 px-2 rounded border border-slate-700/80 bg-slate-900/60 transition cursor-pointer"
+          >
+            <span>← 上一题</span>
+          </button>
+          <div class="font-tech text-sm font-bold text-cyan-300">
+            <span id="q-current" class="text-lg text-white">01</span> / 05
+          </div>
+        </div>
+
+        <!-- 能量进度条 -->
+        <div class="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden border border-slate-700/60 p-0.5">
+          <div
+            id="progress-bar"
+            class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-purple-500 transition-all duration-300"
+            style="width: 20%;"
+          ></div>
+        </div>
+      </div>
+
+      <!-- 题目与选项主卡片 -->
+      <div class="glass-card p-5 sm:p-6 my-auto">
+        <div class="inline-block px-3 py-1 rounded-md bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-medium mb-4">
+          <span id="q-tag">[ 场景 01 · 期末情境题 ]</span>
+        </div>
+
+        <h2 id="q-title" class="text-lg sm:text-xl font-bold text-white leading-relaxed mb-6">
+          题目加载中...
+        </h2>
+
+        <!-- 选项容器 -->
+        <div id="options-container" class="flex flex-col gap-3.5">
+          <!-- 动态渲染 A/B/C/D 选项 -->
+        </div>
+      </div>
+
+      <!-- 底部状态提示 -->
+      <div class="flex items-center justify-between text-xs text-slate-500 pt-2">
+        <span>点击选项自动进入下一题</span>
+        <span class="font-tech text-cyan-500/70">AI-INDEX SCANNING...</span>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         视图 3：算力分析過渡頁（Analyzing Loading）
+         ======================================================================== -->
+    <section id="view-loading" class="view-section items-center justify-center text-center">
+      <div class="relative w-44 h-44 glass-card flex flex-col items-center justify-center overflow-hidden mb-6">
+        <div class="scanner-bar"></div>
+        <span class="font-tech text-3xl font-black text-cyan-300 neon-text-cyan" id="loading-percent">0%</span>
+        <span class="font-tech text-[10px] tracking-widest text-slate-400 mt-2">COMPUTING</span>
+      </div>
+      <h3 class="text-lg font-bold text-white mb-2">正在接入神经网络评估模型...</h3>
+      <p class="text-xs text-slate-400">正在多维度解析你的决策路径与 AI 依赖系数</p>
+    </section>
+
+    <!-- ========================================================================
+         视图 4：結果頁（Result Page）
+         ======================================================================== -->
+    <section id="view-result" class="view-section justify-between py-2">
+      <!-- 需要截图生成海报的核心区域 -->
+      <div id="poster-capture-area" class="glass-card p-5 sm:p-6 relative overflow-hidden">
+        <!-- 顶部报告编号 -->
+        <div class="flex items-center justify-between border-b border-slate-700/70 pb-3 mb-4">
+          <span class="font-tech text-[10px] tracking-widest text-cyan-400">AI COLLABORATION REPORT</span>
+          <span class="text-xs text-slate-300 font-medium" id="res-nickname">@匿名体验官 的评估报告</span>
+        </div>
+
+        <!-- 核心分数与标签 -->
+        <div class="text-center mb-5">
+          <div class="inline-flex items-baseline justify-center gap-1 mb-1">
+            <span id="res-score" class="font-tech text-5xl sm:text-6xl font-black text-emerald-300 neon-text-green">75</span>
+            <span class="font-tech text-sm text-slate-400">/ 100 PTS</span>
+          </div>
+
+          <div class="my-2">
+            <span
+              id="res-badge"
+              class="inline-block px-5 py-1.5 rounded-full text-xl sm:text-2xl font-black tracking-wider bg-gradient-to-r from-cyan-500/25 to-purple-600/25 border border-cyan-400 text-white neon-text-cyan"
+            >
+              AI 工具人
+            </span>
+          </div>
+          <p id="res-tagline" class="text-xs sm:text-sm text-cyan-300 font-medium mt-1">
+            清醒务实的人机协作专家
+          </p>
+        </div>
+
+        <!-- 科技感三维度雷达图 + 数据条 -->
+        <div class="bg-slate-900/70 rounded-xl p-3.5 border border-slate-700/60 mb-4 flex items-center gap-3">
+          <!-- 动态 SVG 雷达图 -->
+          <div class="w-28 h-28 flex-shrink-0 flex items-center justify-center">
+            <svg id="radar-svg" class="w-full h-full" viewBox="0 0 120 120">
+              <!-- 背景三角形网格 -->
+              <polygon points="60,15 102,88 18,88" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="1" />
+              <polygon points="60,33 88,80 32,80" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="1" />
+              <line x1="60" y1="62" x2="60" y2="15" stroke="rgba(148,163,184,0.2)" stroke-width="1" />
+              <line x1="60" y1="62" x2="102" y2="88" stroke="rgba(148,163,184,0.2)" stroke-width="1" />
+              <line x1="60" y1="62" x2="18" y2="88" stroke="rgba(148,163,184,0.2)" stroke-width="1" />
+              <!-- 动态数据多边形 -->
+              <polygon id="radar-data-poly" points="60,25 92,82 28,82" fill="rgba(0, 240, 255, 0.28)" stroke="#00F0FF" stroke-width="2" />
+              <circle cx="60" cy="15" r="2.5" fill="#00FF9D" />
+              <circle cx="102" cy="88" r="2.5" fill="#00F0FF" />
+              <circle cx="18" cy="88" r="2.5" fill="#9D4EDD" />
+            </svg>
+          </div>
+
+          <!-- 三项指标明细 -->
+          <div class="flex-1 flex flex-col gap-2 text-xs">
+            <div>
+              <div class="flex justify-between text-slate-300 mb-0.5">
+                <span>工具驾驭力</span>
+                <span class="font-tech text-cyan-300" id="stat-tool">80%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-tool" class="h-full bg-cyan-400 rounded-full" style="width: 80%;"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-0.5">
+                <span>原创坚持度</span>
+                <span class="font-tech text-emerald-300" id="stat-orig">60%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-orig" class="h-full bg-emerald-400 rounded-full" style="width: 60%;"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-slate-300 mb-0.5">
+                <span>效率投机值</span>
+                <span class="font-tech text-purple-300" id="stat-eff">70%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-eff" class="h-full bg-purple-400 rounded-full" style="width: 70%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 人设评语与金句 -->
+        <p id="res-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3">
+          你深谙工具的边界：把繁琐的搜集、整理与初稿交给 AI 提效，但核心观点与审美把关永远牢牢握在自己手中。
+        </p>
+
+        <div class="px-3.5 py-2.5 rounded-lg bg-gradient-to-r from-amber-500/10 to-cyan-500/10 border-l-2 border-cyan-400 text-xs text-cyan-200 italic mb-4">
+          <span id="res-quote">“AI 负责跑得快，我负责看准方向。”</span>
+        </div>
+
+        <!-- 海报底部新闻专题二维码区 -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-700/70">
+          <div>
+            <p class="text-xs font-bold text-white">《测测你的 AI 协作指数》</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">长按识别二维码 · 参与测试并阅读深度报道</p>
+          </div>
+          <!-- 内置矢量 QR 码占位图 -->
+          <div class="w-12 h-12 bg-white p-1 rounded-md flex-shrink-0">
+            <svg viewBox="0 0 36 36" class="w-full h-full fill-slate-900">
+              <path d="M2 2h10v10H2V2zm2 2v6h6V4H4zm2 2h2v2H6V6zm18-4h10v10H24V2zm2 2v6h6V4h-6zm2 2h2v2h-2V6zM2 24h10v10H2V24zm2 2v6h6v-6H4zm2 2h2v2H6v-2zm10-22h2v4h-2V6zm4 2h2v6h-2V8zm-4 6h4v2h-4v-2zm-12 2h6v2H4v-2zm8 0h4v4h-4v-4zm6 2h6v2h-6v-2zm8 0h6v4h-6v-4zM14 22h2v6h-2v-6zm4 2h4v2h-4v-2zm6 0h4v6h-4v-6zm-8 6h6v4h-6v-4zm12 2h6v2h-6v-2z"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作按钮组 -->
+      <div class="mt-4 flex flex-col gap-2.5">
+        <button
+          onclick="generatePoster()"
+          class="btn-cyber w-full py-3.5 rounded-xl font-bold text-sm sm:text-base tracking-wider flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>生成专属结果海报 · 分享朋友圈</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            onclick="restartQuiz()"
+            class="py-3 rounded-xl bg-slate-800/80 border border-slate-600/70 text-xs sm:text-sm text-slate-200 hover:border-cyan-400 transition cursor-pointer"
+          >
+            ↻ 重新测试
+          </button>
+          <button
+            onclick="backToNews()"
+            class="py-3 rounded-xl bg-slate-800/80 border border-slate-600/70 text-xs sm:text-sm text-cyan-300 hover:border-cyan-400 transition cursor-pointer"
+          >
+            阅读深度报道 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==========================================================================
+       海报生成弹窗（替代 alert，支持长按保存图片）
+       ========================================================================== -->
+  <div id="poster-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex-col items-center justify-center p-5">
+    <div class="max-w-sm w-full flex flex-col items-center">
+      <p class="text-xs text-cyan-300 mb-3 tracking-wider animate-pulse">✨ 海报已生成！长按下方图片即可保存或转发</p>
+      <div id="poster-img-wrapper" class="w-full rounded-2xl overflow-hidden border border-cyan-400/50 shadow-2xl mb-4 bg-slate-900">
+        <!-- html2canvas 生成的 img 将插入此处 -->
+      </div>
+      <button
+        onclick="closePosterModal()"
+        class="px-8 py-2.5 rounded-full bg-slate-800 border border-slate-600 text-sm text-white hover:border-cyan-400 transition cursor-pointer"
+      >
+        关闭弹窗
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       自定义提示 Toast（替代系统 alert）
+       ========================================================================== -->
+  <div id="toast-box" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-400 text-xs sm:text-sm text-cyan-200 shadow-lg transition-all">
+    <span id="toast-msg">提示信息</span>
+  </div>
+
+  <!-- ==========================================================================
+       JavaScript 核心逻辑（题库数据、状态流转、100分计分、粒子特效）
+       ========================================================================== -->
+  <script>
+    /**
+     * 1. 完整 5 道场景题库与 100 分制计分配置
+     * 最低分：25 分 | 最高分：100 分（每题选项分值覆盖 5 / 10 / 15 / 20）
+     */
+    const QUIZ_DATA = {
+      questions: [
+        {
+          id: 1,
+          tag: "场景 01 · 期末情境题",
+          question: "老师布置一篇 3000 字深度评论，deadline 两周。你的第一步是？",
+          options: [
+            { label: "A", text: "先把题目丢给大模型，让它给我 5 个切入角度", score: 20 },
+            { label: "B", text: "自己去翻资料、找新闻案例，先把论点想清楚", score: 5 },
+            { label: "C", text: "先问学长学姐：往年这题谁拿过高分，他们怎么写的", score: 10 },
+            { label: "D", text: "先不着急，等到最后三天再开始", score: 15 }
+          ]
+        },
+        {
+          id: 2,
+          tag: "场景 02 · 协作情境题",
+          question: "小组作业要拍一条 5 分钟短片并做前期脚本企划，组员提出“全程用 AI 生图、写稿、配音，剪辑再修一修就交”，你会怎么做？",
+          options: [
+            { label: "A", text: "顺水推舟，分工用不同 AI 工具快速拼出一版，省下大量通宵时间", score: 20 },
+            { label: "B", text: "反对全交给 AI，坚持自己写核心对白和实地拍摄，AI 只当参考灵感", score: 5 },
+            { label: "C", text: "先测试 AI 出来的效果，如果太“AI 味”就自己改写，取个平衡", score: 15 },
+            { label: "D", text: "表面附和，但私底下自己偷偷打磨一份更稳妥的版本做备案", score: 10 }
+          ]
+        },
+        {
+          id: 3,
+          tag: "场景 03 · 观察情境题",
+          question: "你发现同学的作业明显是 AI 写的，分数还比你高。你的第一反应是？",
+          options: [
+            { label: "A", text: "很不爽，觉得应该告诉老师", score: 5 },
+            { label: "B", text: "无所谓，大家都在用，我也用", score: 20 },
+            { label: "C", text: "反思自己是不是太死板了", score: 15 },
+            { label: "D", text: "心理不平衡，但还是坚持自己的做法", score: 10 }
+          ]
+        },
+        {
+          id: 4,
+          tag: "场景 04 · 突发情境题",
+          question: "明早九点要交一份英文/专业报告，现在已经凌晨两点，你还有上千字没写完，大脑一片空白，你会怎么选？",
+          options: [
+            { label: "A", text: "立刻开 AI 帮忙搭大纲和润色，自己逐段核对事实和改语气，赶在天亮前交货", score: 15 },
+            { label: "B", text: "喝杯咖啡硬顶，一个字一个字自己写完，宁愿熬夜也不想靠 AI 交差", score: 5 },
+            { label: "C", text: "用 AI 帮忙整理零散笔记和翻译词汇，但核心分析和结论坚持自己写", score: 10 },
+            { label: "D", text: "直接让 AI 整篇生成再略改几个词，这个时候保命要紧", score: 20 }
+          ]
+        },
+        {
+          id: 5,
+          tag: "场景 05 · 价值观情境题",
+          question: "如果以后求职或者做作品集，平台/公司规定要申报“哪些部分由 AI 辅助完成”，你的态度是？",
+          options: [
+            { label: "A", text: "老实列明每一项 AI 用途，我觉得懂得用 AI 协作其实是加分项", score: 15 },
+            { label: "B", text: "全部标记“纯原创/人工制作”，就算用过一点润色也不想写进去", score: 5 },
+            { label: "C", text: "只写“轻度辅助”，怕写太多会被人觉得自己没实力", score: 10 },
+            { label: "D", text: "看情况吧，如果没人查到或者规则不清晰，就尽量低调带过", score: 20 }
+          ]
+        }
+      ],
+      results: [
+        {
+          minScore: 25,
+          maxScore: 45,
+          badge: "纯手工派",
+          tagline: "独立思考的古典主义者",
+          description: "你对算法与大模型保持着高度审慎。对你而言，思考的过程本身就是价值，拒绝被千篇一律的“AI 味”取代你的个人表达。",
+          quote: "“算法可以生成答案，但生成不了我的态度。”"
+        },
+        {
+          minScore: 50,
+          maxScore: 75,
+          badge: "AI 工具人",
+          tagline: "清醒务实的人机协作专家",
+          description: "你深谙工具的边界：把繁琐的搜集、整理与初稿交给 AI 提效，但核心观点与审美把关永远牢牢握在自己手中。",
+          quote: "“AI 负责跑得快，我负责看准方向。”"
+        },
+        {
+          minScore: 80,
+          maxScore: 100,
+          badge: "投机型选手",
+          tagline: "极致效率至上的赛博原住民",
+          description: "你拥有极强的工具敏锐度，善于用最小的精力撬动最大的产出。不过在追求极致效率的同时，偶尔也要警惕对技术的过度依赖哦！",
+          quote: "“只要 Prompt 写得好，没有赶不完的 Deadline。”"
+        }
+      ]
+    };
+
+    /**
+     * 2. 应用状态管理
+     */
+    let currentStep = 0;
+    let userAnswers = new Array(QUIZ_DATA.questions.length).fill(null);
+    let userNickname = "匿名体验官";
+    let isTransitioning = false;
+
+    /**
+     * 3. 视图切换控制器
+     */
+    function switchView(viewId) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      const target = document.getElementById(viewId);
+      if (target) {
+        target.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /**
+     * 4. 开始测试
+     */
+    function startQuiz() {
+      const inputVal = document.getElementById('nickname-input').value.trim();
+      userNickname = inputVal ? inputVal : "匿名体验官";
+      currentStep = 0;
+      userAnswers.fill(null);
+      renderQuestion();
+      switchView('view-quiz');
+    }
+
+    /**
+     * 5. 渲染当前题目与选项
+     */
+    function renderQuestion() {
+      const qObj = QUIZ_DATA.questions[currentStep];
+      const total = QUIZ_DATA.questions.length;
+
+      // 更新顶部题号与进度条
+      document.getElementById('q-current').textContent = String(currentStep + 1).padStart(2, '0');
+      const percent = ((currentStep + 1) / total) * 100;
+      document.getElementById('progress-bar').style.width = `${percent}%`;
+
+      // 第一题隐藏“上一题”按钮
+      const prevBtn = document.getElementById('btn-prev');
+      prevBtn.style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+
+      // 更新题目内容
+      document.getElementById('q-tag').textContent = `[ ${qObj.tag} ]`;
+      document.getElementById('q-title').textContent = `Q${qObj.id}：${qObj.question}`;
+
+      // 渲染选项列表
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      qObj.options.forEach((opt, idx) => {
+        const isSelected = userAnswers[currentStep] === idx;
+        const item = document.createElement('div');
+        item.className = `option-item ${isSelected ? 'selected' : ''}`;
+        item.innerHTML = `
+          <div class="option-badge">${opt.label}</div>
+          <div class="text-sm sm:text-base text-slate-100 leading-snug flex-1">${opt.text}</div>
+        `;
+        item.onclick = () => selectOption(idx);
+        container.appendChild(item);
+      });
+    }
+
+    /**
+     * 6. 选择选项并自动跳转下一题
+     */
+    function selectOption(optionIndex) {
+      if (isTransitioning) return;
+      isTransitioning = true;
+
+      userAnswers[currentStep] = optionIndex;
+
+      // 视觉高亮反馈
+      const items = document.querySelectorAll('#options-container .option-item');
+      items.forEach((el, i) => {
+        el.classList.toggle('selected', i === optionIndex);
+      });
+
+      // 停顿 320ms 展示选中光效后进入下一题或结算
+      setTimeout(() => {
+        isTransitioning = false;
+        if (currentStep < QUIZ_DATA.questions.length - 1) {
+          currentStep++;
+          renderQuestion();
+        } else {
+          runAnalysisTransition();
+        }
+      }, 320);
+    }
+
+    /**
+     * 7. 返回上一题
+     */
+    function prevQuestion() {
+      if (isTransitioning || currentStep === 0) return;
+      currentStep--;
+      renderQuestion();
+    }
+
+    /**
+     * 8. 算力分析过渡动画（1.4秒）
+     */
+    function runAnalysisTransition() {
+      switchView('view-loading');
+      let progress = 0;
+      const percentEl = document.getElementById('loading-percent');
+      const timer = setInterval(() => {
+        progress += Math.floor(Math.random() * 14) + 8;
+        if (progress >= 100) {
+          progress = 100;
+          percentEl.textContent = '100%';
+          clearInterval(timer);
+          setTimeout(calculateAndShowResult, 280);
+        } else {
+          percentEl.textContent = `${progress}%`;
+        }
+      }, 95);
+    }
+
+    /**
+     * 9. 计算总分并渲染结果页
+     */
+    function calculateAndShowResult() {
+      let totalScore = 0;
+      QUIZ_DATA.questions.forEach((q, qIdx) => {
+        const chosenIdx = userAnswers[qIdx];
+        if (chosenIdx !== null && q.options[chosenIdx]) {
+          totalScore += q.options[chosenIdx].score;
+        }
+      });
+
+      // 匹配对应区间结果
+      const resultTier = QUIZ_DATA.results.find(
+        r => totalScore >= r.minScore && totalScore <= r.maxScore
+      ) || QUIZ_DATA.results[1];
+
+      // 填充用户信息与文案
+      document.getElementById('res-nickname').textContent = `@${userNickname} 的评估报告`;
+      document.getElementById('res-badge').textContent = resultTier.badge;
+      document.getElementById('res-tagline').textContent = resultTier.tagline;
+      document.getElementById('res-desc').textContent = resultTier.description;
+      document.getElementById('res-quote').textContent = resultTier.quote;
+
+      // 动态微调维度指标
+      const toolVal = Math.min(98, Math.max(25, Math.round(totalScore * 0.95)));
+      const origVal = Math.min(98, Math.max(20, 120 - totalScore));
+      const effVal = Math.min(98, Math.max(22, totalScore));
+
+      document.getElementById('stat-tool').textContent = `${toolVal}%`;
+      document.getElementById('bar-tool').style.width = `${toolVal}%`;
+
+      document.getElementById('stat-orig').textContent = `${origVal}%`;
+      document.getElementById('bar-orig').style.width = `${origVal}%`;
+
+      document.getElementById('stat-eff').textContent = `${effVal}%`;
+      document.getElementById('bar-eff').style.width = `${effVal}%`;
+
+      // 更新 SVG 三维雷达图顶点坐标
+      updateRadarPolygon(toolVal / 100, origVal / 100, effVal / 100);
+
+      switchView('view-result');
+
+      // 分数数字跳动动画
+      animateScoreNumber(totalScore);
+    }
+
+    /**
+     * 更新雷达图动态多边形坐标
+     */
+    function updateRadarPolygon(topRatio, rightRatio, leftRatio) {
+      const cx = 60, cy = 62;
+      const p1x = cx;
+      const p1y = cy - 47 * topRatio;
+      const p2x = cx + 42 * rightRatio;
+      const p2y = cy + 26 * rightRatio;
+      const p3x = cx - 42 * leftRatio;
+      const p3y = cy + 26 * leftRatio;
+
+      const poly = document.getElementById('radar-data-poly');
+      if (poly) {
+        poly.setAttribute('points', `${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)} ${p3x.toFixed(1)},${p3y.toFixed(1)}`);
+      }
+    }
+
+    /**
+     * 分数滚动动画
+     */
+    function animateScoreNumber(targetScore) {
+      const scoreEl = document.getElementById('res-score');
+      let current = 0;
+      const step = Math.max(1, Math.ceil(targetScore / 25));
+      const interval = setInterval(() => {
+        current += step;
+        if (current >= targetScore) {
+          scoreEl.textContent = targetScore;
+          clearInterval(interval);
+        } else {
+          scoreEl.textContent = current;
+        }
+      }, 28);
+    }
+
+    /**
+     * 10. 一键生成专属结果海报图片（使用 html2canvas）
+     */
+    function generatePoster() {
+      const captureArea = document.getElementById('poster-capture-area');
+      showToast("正在合成高清科技海报...");
+
+      try {
+        html2canvas(captureArea, {
+          backgroundColor: '#070B14',
+          scale: 2,
+          useCORS: true,
+          logging: false
+        }).then(canvas => {
+          const imgData = canvas.toDataURL('image/png');
+          const wrapper = document.getElementById('poster-img-wrapper');
+          wrapper.innerHTML = `<img src="${imgData}" alt="AI协作指数海报" class="w-full h-auto block" />`;
+          document.getElementById('poster-modal').classList.remove('hidden');
+          document.getElementById('poster-modal').classList.add('flex');
+        }).catch(() => {
+          showToast("海报生成遇到一点小问题，请直接截图保存分享~");
+        });
+      } catch (err) {
+        showToast("当前浏览器不支持自动生成，请直接手机截图分享~");
+      }
+    }
+
+    function closePosterModal() {
+      const modal = document.getElementById('poster-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * 11. 重新测试与返回新闻导流
+     */
+    function restartQuiz() {
+      currentStep = 0;
+      userAnswers.fill(null);
+      switchView('view-landing');
+    }
+
+    function backToNews() {
+      showToast("正在返回《图文新闻 + 数据新闻》深度报道主页面...");
+    }
+
+    /**
+     * 轻量提示框
+     */
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
+    }
+
+    /**
+     * 12. 背景动态粒子特效（增强赛博科技感）
+     */
+    (function initParticles() {
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let width, height, particles;
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function createParticles() {
+        const count = Math.min(35, Math.floor(width / 12));
+        particles = Array.from({ length: count }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 1.8 + 0.6,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35,
+          alpha: Math.random() * 0.5 + 0.2
+        }));
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < 0) p.x = width;
+          if (p.x > width) p.x = 0;
+          if (p.y < 0) p.y = height;
+          if (p.y > height) p.y = 0;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(0, 240, 255, ${p.alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      }
+
+      window.addEventListener('resize', () => {
+        resize();
+        createParticles();
+      });
+
+      resize();
+      createParticles();
+      animate();
+    })();
+  </script>
+</body>
+</html>
